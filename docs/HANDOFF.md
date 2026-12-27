@@ -51,3 +51,11 @@
 ## 轉正（摘 Beta）待辦
 
 - 依 `languages.md` 補齊 UI 全 18 語系翻譯（優先補齊比利時官方語 `fr`、`de`）並完成 `PERSONA-QA.md` 黑盒驗收。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T18:58:50.177Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/be-kadastraal-ov（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/be-kadastraal-ov/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs be-kadastraal-ov --sync --queue` 投遞至 `webApps` 待合批收錄。
