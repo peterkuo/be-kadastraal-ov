@@ -1,8 +1,8 @@
 'use strict';
 
-// Adapt this guard when replacing the counter. Preserve any work in progress.
+// Guard updates via app's safe-to-reload check so active input is not disrupted.
 function canApplyUpdate() {
-  return count === 0;
+  return typeof window.isSafeToReload === 'function' ? window.isSafeToReload() : true;
 }
 
 const fromWebApps = (typeof window !== 'undefined' && window.__fromWebApps === true) ||

@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="be-kadastraal-ov — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Belgium annual property tax (Onroerende Voorheffing / Précompte Immobilier) estimator: Kadastraal Inkomen (KI) × 2025/2026 indexation × regional base rate + provincial/municipal opcentiemen and child/modest/energy reductions. 100% local and offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="be-kadastraal-ov">
-  <meta property="og:description" content="be-kadastraal-ov — a simple offline counter for phones, tablets and desktops.">
-  <title>be-kadastraal-ov</title>
+  <meta property="og:title" content="BE Onroerende Voorheffing (Belgium)">
+  <meta property="og:description" content="Estimate Belgian annual property tax (OV) across Flanders, Brussels, and Wallonia with 2025–2026 indexation, opcentiemen, and family/energy reductions offline.">
+  <title>BE Onroerende Voorheffing</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -24,29 +25,274 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
-    <header>
-      <strong dir="ltr">be-kadastraal-ov</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+  <div id="fatalBanner" class="fatal-banner" role="alert" hidden>
+    <span>An unexpected error occurred. Your inputs stay local.</span>
+    <button id="fatalRecoverBtn" type="button">Reset &amp; reload</button>
+  </div>
+
+  <main data-region="BE">
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle" data-text="appTitle">BE Onroerende Voorheffing</strong>
+          <span class="region-pill" dir="ltr">BE</span>
+        </div>
+        <small class="meta-ver" dir="ltr"><span id="version">v001</span> · Beta · by TaiOne</small>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; Rules" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div id="reviewWarning" class="review-banner" role="status" hidden>
+      <svg class="inline-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 3.9 2.4 17.5a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+      <span data-text="reviewWarning">Notice: the annual review date (2027-01-01) has passed. Verify the latest indexation &amp; opcentiemen rates; calculations remain open.</span>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button id="tabEstimate" type="button" role="tab" aria-selected="true" aria-controls="panelInput panelResult" data-text="tabEstimate">Estimate</button>
+      <button id="tabBreakdown" type="button" role="tab" aria-selected="false" aria-controls="panelBreakdown" data-text="tabBreakdown">Breakdown &amp; Rules</button>
+    </nav>
+
+    <div class="workspace" data-mobile-tab="estimate">
+      <section id="panelInput" class="card input-card" aria-label="Property and municipal inputs">
+        <div class="two-col-mini">
+          <div class="field">
+            <span class="field-label" data-text="yearLabel">Tax year</span>
+            <div class="seg seg-2" role="group" aria-label="Tax year">
+              <button id="year2026" type="button" class="seg-btn tabular" aria-pressed="true" dir="ltr">2026 · ×2.30</button>
+              <button id="year2025" type="button" class="seg-btn tabular" aria-pressed="false" dir="ltr">2025 · ×2.2446</button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="field-label" data-text="regionLabel">Region</span>
+            <div class="seg seg-3" role="group" aria-label="Region">
+              <button id="regVL" type="button" class="seg-btn" aria-pressed="true" data-text="regionVL">Flanders</button>
+              <button id="regBRU" type="button" class="seg-btn" aria-pressed="false" data-text="regionBRU">Brussels</button>
+              <button id="regWAL" type="button" class="seg-btn" aria-pressed="false" data-text="regionWAL">Wallonia</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="kiInput" class="field-label" data-text="kiLabel">Unindexed KI / RC (EUR)</label>
+            <span id="indexedKiEcho" class="ki-echo tabular" dir="ltr">Indexed KI: € 2.875 (× 2.3000)</span>
+          </div>
+          <div class="stepper">
+            <button id="kiDown" type="button" aria-label="-100 EUR" dir="ltr">−100</button>
+            <div class="money-box" dir="ltr">
+              <span class="currency-prefix">€</span>
+              <input id="kiInput" type="text" inputmode="numeric" size="1" autocomplete="off" value="1250">
+            </div>
+            <button id="kiUp" type="button" aria-label="+100 EUR" dir="ltr">+100</button>
+          </div>
+          <input id="kiRange" type="range" min="300" max="4000" step="50" value="1250" aria-label="Unindexed KI slider">
+          <div class="chip-row" aria-label="Common KI benchmarks" dir="ltr">
+            <button type="button" class="chip ki-chip" data-ki="700">€700</button>
+            <button type="button" class="chip ki-chip" data-ki="1000">€1,000</button>
+            <button type="button" class="chip ki-chip" data-ki="1250">€1,250</button>
+            <button type="button" class="chip ki-chip" data-ki="2000">€2,000</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="citySelect" class="field-label" data-text="cityLabel">Municipality preset</label>
+          <select id="citySelect"></select>
+        </div>
+
+        <div class="op-grid">
+          <div class="field">
+            <label id="provOpLabelEl" for="provOpInput" class="field-label-sm" data-text="provOpLabel">Province opcentiemen</label>
+            <div class="op-box" dir="ltr">
+              <input id="provOpInput" type="text" inputmode="decimal" size="1" autocomplete="off" value="145.33">
+            </div>
+          </div>
+          <div class="field">
+            <label for="gemOpInput" class="field-label-sm" data-text="gemOpLabel">Municipal opcentiemen</label>
+            <div class="op-box" dir="ltr">
+              <input id="gemOpInput" type="text" inputmode="decimal" size="1" autocomplete="off" value="872">
+            </div>
+          </div>
+        </div>
+
+        <details id="reductionsDetails" class="exceptions-box">
+          <summary>
+            <span data-text="reductionsSummary">Reductions &amp; reliefs (Jan 1)</span>
+            <span id="reductionBadge" class="sum-badge tabular" dir="ltr" hidden>−€ 0</span>
+          </summary>
+          <div class="exceptions-body">
+            <label class="check-row">
+              <input id="ownHomeCheck" type="checkbox" checked>
+              <span data-text="ownHomeLabel">Main residence on Jan 1 (domiciled)</span>
+            </label>
+
+            <div class="child-row">
+              <div class="child-meta">
+                <span class="field-label-sm" data-text="childrenLabel">Dependent children</span>
+                <small id="childrenHint" class="muted-xs" hidden></small>
+              </div>
+              <div class="mini-stepper" dir="ltr">
+                <button id="childDown" type="button" aria-label="Decrease children">−</button>
+                <output id="childCountOut" class="tabular">0</output>
+                <button id="childUp" type="button" aria-label="Increase children">+</button>
+              </div>
+            </div>
+
+            <label class="check-row">
+              <input id="modestCheck" type="checkbox">
+              <span class="check-col">
+                <span data-text="modestLabel">Modest home (KI ≤ €745 → −25%)</span>
+                <small id="modestHint" class="muted-xs" hidden data-text="modestOverCap">KI &gt; €745: not eligible</small>
+              </span>
+            </label>
+
+            <label class="check-row">
+              <input id="disabilityCheck" type="checkbox">
+              <span data-text="disabilityLabel">Recognized disability in household</span>
+            </label>
+
+            <label id="energyField" class="field">
+              <span class="field-label-sm" data-text="energyLabel">E-peil reduction (Flanders, permit &lt; 1 Oct 2025)</span>
+              <select id="energySelect">
+                <option value="0" data-text="energyOpt0">None (or permit ≥ 1 Oct 2025)</option>
+                <option value="50" data-text="energyOpt50">−50% E-peil reduction (5 yrs)</option>
+                <option value="100" data-text="energyOpt100">−100% E-peil reduction (5 yrs)</option>
+              </select>
+            </label>
+
+            <label id="beHomeField" class="check-row" hidden>
+              <input id="beHomeCheck" type="checkbox" checked>
+              <span data-text="beHomeLabel">Apply Brussels BE HOME bonus</span>
+            </label>
+          </div>
+        </details>
+      </section>
+
+      <div class="right-col">
+        <section id="panelResult" class="card result-card" aria-live="polite" aria-label="Estimated property tax result">
+          <div class="result-head">
+            <h1 class="card-title" data-text="resultHeading">Estimated annual property tax (OV)</h1>
+            <span id="ratePill" class="rate-pill tabular" dir="ltr">Vlaanderen · 3.97%</span>
+          </div>
+
+          <div class="hero-box">
+            <div class="hero-amount-row" dir="ltr">
+              <output id="netOvOutput" class="hero-amount tabular">€ 1.275,93</output>
+              <span class="hero-suffix" data-text="perYearSuffix">/ yr</span>
+            </div>
+            <p id="monthlyMeta" class="hero-meta tabular"></p>
+          </div>
+
+          <div class="bar-block">
+            <div class="svg-bar-wrap">
+              <svg id="breakdownSvg" viewBox="0 0 480 18" preserveAspectRatio="none" role="img" aria-label="Tax composition bar"></svg>
+            </div>
+            <div class="bar-legend" dir="ltr">
+              <span class="leg-item"><i class="swatch sw-reg"></i><span data-text="barRegion">Region</span></span>
+              <span class="leg-item"><i class="swatch sw-prov"></i><span data-text="barProv">Prov. / Aggl.</span></span>
+              <span class="leg-item"><i class="swatch sw-gem"></i><span data-text="barGem">Municipal</span></span>
+              <span id="legSavedWrap" class="leg-item" hidden><i class="swatch sw-saved"></i><span data-text="barSaved">Saved</span></span>
+            </div>
+          </div>
+
+          <div class="kpi-grid tabular">
+            <div class="kpi-cell">
+              <span class="kpi-lbl" data-text="chipIndexedKi">Indexed KI</span>
+              <strong id="kpiIndexedKi" dir="ltr">€ 2.875</strong>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-lbl" data-text="chipRegional">Regional base</span>
+              <strong id="kpiRegional" dir="ltr">€ 114,14</strong>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-lbl" data-text="chipLocalOps">Prov. + mun.</span>
+              <strong id="kpiLocalOps" dir="ltr">€ 1.161,79</strong>
+            </div>
+            <div class="kpi-cell kpi-saved">
+              <span class="kpi-lbl" data-text="chipReductions">Reductions</span>
+              <strong id="kpiReductions" dir="ltr">−€ 0,00</strong>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button id="printBtn" type="button" class="btn-primary">
+              <svg class="inline-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span data-text="printBtn">Print A4 Bill</span>
+            </button>
+            <button id="sampleBtn" type="button" class="btn-secondary" data-text="sampleBtn">Sample</button>
+            <button id="resetBtn" type="button" class="btn-ghost" data-text="resetBtn">Reset</button>
+          </div>
+
+          <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+        </section>
+
+        <section id="panelBreakdown" class="card breakdown-card" aria-label="Assessment breakdown and regional benchmark">
+          <div class="breakdown-head">
+            <h2 class="card-subtitle" data-text="breakdownHeading">Assessment breakdown (Aanslagbiljet)</h2>
+            <span id="yearDeltaNote" class="delta-pill tabular" dir="ltr"></span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="bill-table">
+              <thead>
+                <tr>
+                  <th scope="col" data-text="colStep">Component</th>
+                  <th scope="col" data-text="colFormula">Base / rate</th>
+                  <th scope="col" class="num" data-text="colAmount">Amount</th>
+                </tr>
+              </thead>
+              <tbody id="billTbody" class="tabular"></tbody>
+            </table>
+          </div>
+
+          <div class="bench-block">
+            <div class="bench-head">
+              <h3 class="rules-title" data-text="benchHeading">3-Region benchmark (same KI &amp; household)</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="bench-table">
+                <thead>
+                  <tr>
+                    <th scope="col" data-text="colRegion">Region</th>
+                    <th scope="col" data-text="colCity">Reference city</th>
+                    <th scope="col" class="num" data-text="colGross">Gross</th>
+                    <th scope="col" class="num" data-text="colNet">Net OV</th>
+                  </tr>
+                </thead>
+                <tbody id="benchTbody" class="tabular"></tbody>
+              </table>
+            </div>
+            <p class="muted-xs" data-text="rulesFootnote"></p>
+          </div>
+        </section>
+      </div>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+
+    <div class="dialog-share-row">
+      <button id="shareBtn" type="button" class="btn-secondary dialog-share-btn" data-role="share">
+        <svg class="inline-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51 15.42 17.49M15.41 6.51 8.59 10.49"/></svg>
+        <span data-text="shareBtn">Share estimate</span>
+      </button>
+    </div>
+
     <div class="lang-row">
       <label for="language" data-text="language">Language</label>
       <select id="language" aria-label="Language"></select>
     </div>
-    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="guideTitle">About BE Onroerende Voorheffing</h3>
+      <p data-text="guideBody1"></p>
+      <p data-text="guideBody2"></p>
+      <p class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -68,6 +314,7 @@
     <h3>Android</h3>
     <p data-text="installAndroid"></p>
     <!-- /web:install -->
+
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
@@ -77,6 +324,10 @@
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
+  </div>
 </body>
 </html>

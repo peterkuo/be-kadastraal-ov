@@ -9,6 +9,7 @@ import { isAllowedPreviewFile } from './preview.mjs';
 import { validateDirectoryNames } from './directory-names.mjs';
 
 const { messages, detectLanguage } = createRequire(import.meta.url)('../locales.js');
+const calc = createRequire(import.meta.url)('../calc.js');
 const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n');
 
 test('manual update instructions require a visible update control', () => {
@@ -19,17 +20,20 @@ test('manual update instructions require a visible update control', () => {
   assert.doesNotMatch(read('offline.html'), /data-text="(?:updates|browserUpdates|downloadHelp)"/);
 });
 
-test('18 languages, complete labels and primary language fallback', () => {
-  assert.equal(Object.keys(messages).length,18);
+test('(A) BE region-locked UI supports nl and en with safe fallback', () => {
+  assert.deepEqual(Object.keys(messages).sort(), ['en', 'nl']);
   for (const [lang, t] of Object.entries(messages)) {
-    assert.equal(detectLanguage([lang]),lang);
-    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(),lang+' '+field);
-    for (const [,field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field],field);
+    assert.equal(detectLanguage([lang]), lang);
+    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(), lang + ' ' + field);
+    for (const [, field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) {
+      assert.ok(t[field], lang + ' missing ' + field);
+    }
   }
-  assert.equal(detectLanguage(['pl-PL','pt-BR']),'en');
-  assert.equal(detectLanguage(['zh-Hant-CN']),'zh-TW');
-  assert.equal(detectLanguage(['zh-Hans-HK']),'zh-CN');
-  assert.equal(detectLanguage([], 'fr-CA'),'fr');
+  assert.equal(detectLanguage(['nl-BE']), 'nl');
+  assert.equal(detectLanguage(['nl-NL']), 'nl');
+  assert.equal(detectLanguage(['fr-BE', 'nl-BE']), 'en');
+  assert.equal(detectLanguage(['zh-TW']), 'en');
+  assert.equal(detectLanguage([], 'nl-BE'), 'nl');
 });
 
 test('one portable file with same version and full license', () => {
@@ -107,9 +111,7 @@ test('Help distinguishes browser and installed updates from fixed offline files'
     assert.ok(t.updates.includes(t.checkUpdate) && t.downloadHelp.includes('HTML'));
     assert.ok(t.updates && t.browserUpdates && t.updates !== t.browserUpdates && t.fixedVersion.includes('HTML'));
   }
-  assert.equal(messages['zh-TW'].checkUpdate,'檢查更新並安裝');
   assert.match(page, /<dialog\b(?:(?!<\/dialog>)[\s\S])*id="update"/);
-  assert.match(messages['zh-TW'].fixedVersion, /即使連網也不會自動更新/);
 });
 
 test('a download keeps the blank HTML for the displayed release', async () => {
@@ -180,7 +182,7 @@ test('only a click checks for updates and work in progress prevents a reload', a
       port.postMessage(10);
     }};
     const navigator = {standalone:true,serviceWorker:{controller:active,register:async () => ({}), ready:Promise.resolve({active})}};
-    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', count:busy ? 1 : 0,
+    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', window: { isSafeToReload: () => !busy },
       matchLanguage:() => null, URLSearchParams, MessageChannel, setTimeout, clearTimeout,
       location:{protocol:'https:', search:'', reload:() => reloads++}});
     assert.equal(hint.dataset.text,'updates');
@@ -200,13 +202,10 @@ test('reserve extra space below the top inset', () => {
   assert.match(css, /--top-gap:\s*[1-9]\d*px/);
 });
 
-test('localized public directory names', t => {
+test('localized public directory names (all 18 languages)', () => {
   const names = JSON.parse(read('tools/directory-names.json'));
-  assert.deepEqual(Object.keys(names).sort(), Object.keys(messages).sort());
-  if (Object.values(names).every(name => name === '')) {
-    return t.skip('Starter only. Fill all 18 names in tools/directory-names.json before publishing.');
-  }
-  validateDirectoryNames(names);
+  assert.equal(Object.keys(names).length, 18);
+  validateDirectoryNames(names, 'be-kadastraal-ov');
 });
 
 test('browser launches advance independently from installed windows, including offline retries',async()=>{
@@ -369,4 +368,76 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     const wired = new RegExp(`(['"\`#])${escaped}\\b`).test(scripts);
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
+});
+
+test('R127, R130, R110 & R053 structural invariants', () => {
+  const html = read('index.html');
+  assert.match(html, /<main[^>]*\bdata-region="BE"/);
+  const headerMatch = /<header\b[\s\S]*?<\/header>/.exec(html);
+  assert.ok(headerMatch);
+  assert.doesNotMatch(headerMatch[0], /id="language"/);
+  assert.match(html, /<dialog\b[\s\S]*?id="shareBtn"[\s\S]*?id="language"[\s\S]*?id="moreApps"[\s\S]*?<\/dialog>/);
+  assert.doesNotMatch(html.replace(/<dialog\b[\s\S]*?<\/dialog>/, ''), /id="shareBtn"/);
+});
+
+test('LAW_META and Date.UTC reviewDue expiry boundaries', () => {
+  assert.equal(calc.LAW_META.region, 'BE');
+  assert.equal(calc.LAW_META.taxYear, '2025-2026');
+  assert.ok(calc.LAW_META.effectiveFrom && calc.LAW_META.reviewDue && calc.LAW_META.authority && calc.LAW_META.officialUrl);
+  assert.equal(calc.isLawReviewDue(new Date('2026-12-31T23:59:59Z')), false);
+  assert.equal(calc.isLawReviewDue(new Date('2027-01-01T00:00:00Z')), true);
+});
+
+test('Belgium OV 2025-2026 calculation & zero-rounding-drift conservation', () => {
+  // Art. 518 WIB 92: €1,000 * 2.2446 = 2244.6 -> €2,245
+  const r25 = calc.calculateOV({ taxYear: 2025, region: 'VL', cityId: 'vl_antwerpen', kiCents: 100000 });
+  assert.equal(r25.indexedKiEuros, 2245);
+  assert.equal(r25.regionalBaseCents + r25.provincialCents + r25.municipalCents, r25.grossTaxCents);
+  assert.equal(r25.netTaxCents + r25.totalReductionCents, r25.grossTaxCents);
+
+  // €1,250 * 2.3000 = €2,875 in 2026 Antwerpen (3.97%, 145.33 + 872 opcentiemen)
+  const r26 = calc.calculateOV({ taxYear: 2026, region: 'VL', cityId: 'vl_antwerpen', kiCents: 125000 });
+  assert.equal(r26.indexedKiEuros, 2875);
+  assert.equal(r26.regionalBaseCents, 11414); // 2875 * 0.0397 = 114.1375 -> 11414 cents
+  assert.equal(r26.regionalBaseCents + r26.provincialCents + r26.municipalCents, r26.grossTaxCents);
+  assert.equal(r26.netTaxCents, r26.grossTaxCents);
+
+  // Flanders child reduction (>= 2 children): €8.80 * 2 * (1 + (145.33+872)/100) in 2026
+  const r26Kids = calc.calculateOV({ taxYear: 2026, region: 'VL', cityId: 'vl_antwerpen', kiCents: 125000, childrenCount: 2 });
+  assert.equal(r26Kids.childReductionCents, 19665); // 1760 * 11.1733 = 19665.008 -> €196.65
+  assert.equal(r26Kids.netTaxCents + r26Kids.totalReductionCents, r26Kids.grossTaxCents);
+  // 1 child gives 0 reduction
+  const r26OneKid = calc.calculateOV({ taxYear: 2026, region: 'VL', cityId: 'vl_antwerpen', kiCents: 125000, childrenCount: 1 });
+  assert.equal(r26OneKid.childReductionCents, 0);
+
+  // Flanders E-peil 100% clamps net tax cleanly to 0
+  const rVlEp100 = calc.calculateOV({ taxYear: 2026, region: 'VL', cityId: 'vl_gent', kiCents: 150000, energyPct: 100 });
+  assert.equal(rVlEp100.netTaxCents, 0);
+  assert.equal(rVlEp100.totalReductionCents, rVlEp100.grossTaxCents);
+
+  // Brussels: 1.25% + 989 agglom + 3240 mun, 2 children (20%) + BE HOME (€164 in 2026)
+  const rBru = calc.calculateOV({ taxYear: 2026, region: 'BRU', cityId: 'bru_stad', kiCents: 150000, childrenCount: 2, beHomeBonus: true });
+  assert.equal(rBru.indexedKiEuros, 3450);
+  assert.equal(rBru.regionalBaseCents + rBru.provincialCents + rBru.municipalCents, rBru.grossTaxCents);
+  assert.equal(rBru.beHomeReductionCents, 16400);
+  assert.equal(rBru.netTaxCents + rBru.totalReductionCents, rBru.grossTaxCents);
+
+  // Wallonia: €125/child (>= 2) + €250 disability
+  const rWal = calc.calculateOV({ taxYear: 2026, region: 'WAL', cityId: 'wal_namur', kiCents: 120000, childrenCount: 3, hasDisability: true });
+  assert.equal(rWal.childReductionCents, 37500);
+  assert.equal(rWal.disabilityReductionCents, 25000);
+  assert.equal(rWal.netTaxCents + rWal.totalReductionCents, rWal.grossTaxCents);
+
+  // Modest home ceiling: €745 eligible vs €746 ineligible
+  const modOk = calc.calculateOV({ taxYear: 2026, region: 'VL', cityId: 'vl_antwerpen', kiCents: 74500, modestHome: true });
+  const modOver = calc.calculateOV({ taxYear: 2026, region: 'VL', cityId: 'vl_antwerpen', kiCents: 74600, modestHome: true });
+  assert.ok(modOk.modestReductionCents > 0);
+  assert.equal(modOver.modestReductionCents, 0);
+
+  // Hash round-trip & input parsing
+  const orig = calc.sanitizeOptions({ taxYear: 2025, region: 'BRU', cityId: 'bru_ukkel', provOp100: 98900, gemOp100: 244500, kiCents: 180000, childrenCount: 2 });
+  const decoded = calc.decodeHashState(calc.encodeHashState(orig));
+  assert.deepEqual(decoded, orig);
+  assert.equal(calc.parseEuroInputToCents('1.250'), 125000);
+  assert.equal(calc.parseEuroInputToCents('1,250'), 125000);
 });

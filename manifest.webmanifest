@@ -1,6 +1,6 @@
 {
-  "name": "be-kadastraal-ov",
-  "short_name": "be-kadastraal-ov",
+  "name": "BE Onroerende Voorheffing",
+  "short_name": "BE OV Tax",
   "lang": "en",
   "start_url": "./",
   "scope": "./",
