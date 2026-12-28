@@ -303,6 +303,7 @@
   el('regWAL').addEventListener('click', () => switchRegion('WAL'));
 
   kiInput.addEventListener('input', () => {
+    if (!validPrice()) return;
     state.kiCents = parseEuroInputToCents(kiInput.value, MAX_KI_CENTS);
     const euros = Math.round(state.kiCents / 100);
     kiRange.value = String(Math.max(300, Math.min(4000, euros || 300)));
@@ -579,7 +580,34 @@
     return tr;
   }
 
+// Validate the complete amount before parsing, saving or sharing it.
+function validPrice() {
+  const input = document.getElementById('kiInput');
+  const raw = input.value.trim();
+  const valid = /^(?:\d+(?:[.,]\d{1,2})?|\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?)$/.test(raw);
+  if (input.getAttribute('aria-invalid') === String(!valid)) return valid;
+  input.setAttribute('aria-invalid', String(!valid));
+  input.style.outline = valid ? '' : '2px solid currentColor';
+  let hint = document.getElementById('amountFormatHint');
+  if (!hint) {
+    hint = document.createElement('small');
+    hint.id = 'amountFormatHint';
+    hint.setAttribute('role', 'alert');
+    hint.textContent = '⚠ 1234,56';
+    input.parentElement.after(hint);
+    input.setAttribute('aria-errormessage', hint.id);
+  }
+  hint.hidden = valid;
+  for (const node of document.querySelectorAll('#panelResult, #panelBreakdown, #indexedKiEcho')) {
+    if (valid) node.style.removeProperty('display');
+    else node.style.setProperty('display', 'none', 'important');
+  }
+  for (const button of document.querySelectorAll('#shareBtn, #printBtn, #tabBreakdown')) button.disabled = !valid;
+  return valid;
+}
+
   function render() {
+  if (!validPrice()) return;
     const dict = t();
     const res = calculateOV(state);
     const coeffStr = (res.indexCoeff10k / 10000).toFixed(4);
