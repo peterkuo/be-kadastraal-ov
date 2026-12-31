@@ -1,22 +1,29 @@
 {
-  "name": "BE Onroerende Voorheffing",
-  "short_name": "BE OV Tax",
-  "lang": "en",
-  "start_url": "./",
+  "name": "Belgium Property Tax (Onroerende Voorheffing) 2026",
+  "short_name": "BE Property Tax OV",
+  "description": "Calculate Belgian 2026 annual property tax (Onroerende Voorheffing / Précompte Immobilier) from unindexed Kadastraal Inkomen (KI × 2.2446 AY 2026 indexation), regional base rate (Flanders 3.97%, Brussels & Wallonia 1.25%), opcentiemen, modest home (−25% for KI ≤ €745), and Flanders E-peil reductions offline.",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f3ec",
-  "theme_color": "#f5f3ec",
+  "background_color": "#f7f5f0",
+  "theme_color": "#9a3412",
   "icons": [
+    {
+      "src": "./icons/app-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
     {
       "src": "./icons/app-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "./icons/app-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

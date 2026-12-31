@@ -1,4 +1,4 @@
-// Custom geometric house + parcel grid emblem for BE Onroerende Voorheffing.
+// Belgium Property Tax (Onroerende Voorheffing) house gable emblem icon generator (180, 192, 512 PNG)
 import { deflateSync, crc32 } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -7,29 +7,9 @@ function number(n) {
   b.writeUInt32BE(n);
   return b;
 }
-
 function chunk(type, data) {
   const input = Buffer.concat([Buffer.from(type), data]);
   return Buffer.concat([number(data.length), input, number(crc32(input))]);
-}
-
-function isRoofOrHouse(nx, ny) {
-  // Normalized coordinates [-0.5, 0.5]
-  const ax = Math.abs(nx);
-  // Roof outline
-  const roofTop = -0.28;
-  const roofEdgeY = roofTop + ax * 0.72;
-  if (ny >= roofEdgeY - 0.055 && ny <= roofEdgeY + 0.025 && ax <= 0.34) return true;
-  // Left/right walls & floor
-  if (ny > -0.08 && ny <= 0.27 && ax >= 0.205 && ax <= 0.275) return true;
-  if (ny >= 0.21 && ny <= 0.275 && ax <= 0.275) return true;
-  // Inner cadastral % / parcel line motif
-  if (ny >= -0.01 && ny <= 0.14 && ax <= 0.095) {
-    if (Math.abs(nx + 0.04) < 0.025 && Math.abs(ny - 0.02) < 0.025) return true;
-    if (Math.abs(nx - 0.04) < 0.025 && Math.abs(ny - 0.10) < 0.025) return true;
-    if (Math.abs((ny - 0.06) + nx * 1.15) < 0.022) return true;
-  }
-  return false;
 }
 
 mkdirSync('icons', { recursive: true });
@@ -39,8 +19,17 @@ for (const n of [180, 192, 512]) {
     for (let x = 0; x < n; x++) {
       const nx = (x + 0.5) / n - 0.5;
       const ny = (y + 0.5) / n - 0.5;
-      const ink = isRoofOrHouse(nx, ny);
-      data.writeUIntBE(ink ? 0xf5f3ec : 0x345747, y * (n * 3 + 1) + 1 + x * 3, 3);
+      const adx = Math.abs(nx);
+      // Warm terracotta brick background + ivory architectural house silhouette + gold door accent
+      const inRoof = ny >= -0.32 && ny <= -0.02 && adx <= (ny + 0.34) * 1.12;
+      const inBody = ny > -0.02 && ny <= 0.30 && adx <= 0.24;
+      const inDoor = ny >= 0.11 && ny <= 0.30 && adx <= 0.065;
+      const inWindow = ny >= 0.03 && ny <= 0.10 && adx >= 0.09 && adx <= 0.17;
+      let color = 0x9a3412; // Flemish terracotta
+      if (inRoof || inBody) color = 0xf7f5f0; // warm limestone ivory
+      if (inDoor) color = 0xd97706; // Belgian amber gold
+      else if (inWindow) color = 0x9a3412; // window cutout
+      data.writeUIntBE(color, y * (n * 3 + 1) + 1 + x * 3, 3);
     }
   }
   const png = Buffer.concat([

@@ -1,0 +1,68 @@
+{
+  "slug": "be-kadastraal-ov",
+  "region": "BE",
+  "modelFamily": "M06",
+  "defaultLang": "nl",
+  "themeColor": "#9a3412",
+  "bgColor": "#f7f5f0",
+  "displayNameEn": "Belgium Property Tax (Onroerende Voorheffing) 2026",
+  "displayNameZh": "比利時房產稅 OV（地籍收益 KI）2026 試算",
+  "shortName": "BE Property Tax OV",
+  "descriptionEn": "Calculate Belgian 2026 annual property tax (Onroerende Voorheffing / Précompte Immobilier) from unindexed Kadastraal Inkomen (KI × 2.2446 AY 2026 indexation), regional base rate (Flanders 3.97%, Brussels & Wallonia 1.25%), opcentiemen, modest home (−25% for KI ≤ €745), and Flanders E-peil reductions offline.",
+  "langs": ["nl", "fr", "en", "zh-TW"],
+  "presets": {
+    "flandersStd": {
+      "region": "flanders",
+      "baseKiEur": "1000.00",
+      "totalOpcentiemen": "1000",
+      "modestHome": "no",
+      "epcReductionPct": "0"
+    },
+    "flandersModest": {
+      "region": "flanders",
+      "baseKiEur": "745.00",
+      "totalOpcentiemen": "1000",
+      "modestHome": "yes",
+      "epcReductionPct": "0"
+    },
+    "brusselsCity": {
+      "region": "brussels",
+      "baseKiEur": "1250.00",
+      "totalOpcentiemen": "4229",
+      "modestHome": "no",
+      "epcReductionPct": "0"
+    },
+    "walloniaNamur": {
+      "region": "wallonia",
+      "baseKiEur": "1250.00",
+      "totalOpcentiemen": "4850",
+      "modestHome": "no",
+      "epcReductionPct": "0"
+    }
+  },
+  "directoryNames": {
+    "en": "BE Property Tax (OV)",
+    "zh-TW": "比利時房產稅 OV 估算",
+    "zh-CN": "比利时房产税 OV 估算",
+    "ja": "ベルギー固定資産税 OV",
+    "ko": "벨기에 재산세 OV",
+    "es": "Impuesto Predial Bélgica",
+    "pt": "Imposto Predial Bélgica",
+    "fr": "Précompte Immobilier BE",
+    "de": "Grundsteuer Belgien OV",
+    "it": "Imposta Immobiliare BE",
+    "ru": "Налог на жильё Бельгия",
+    "tr": "Belçika Emlak Vergisi",
+    "ar": "الضريبة العقارية بلجيكا",
+    "hi": "बेल्जियम संपत्ति कर OV",
+    "bn": "বেলজিয়াম সম্পত্তি কর OV",
+    "id": "Pajak Properti Belgia",
+    "vi": "Thuế BĐS Bỉ (OV)",
+    "th": "ภาษีทรัพย์สินเบลเยียม"
+  },
+  "lawScopeZh": "比利時 2026 年度房產稅（Onroerende Voorheffing / Précompte Immobilier）：Aanslagjaar 2026 地籍收益指數 2.2446（Art. 518 WIB 92）、三大區基礎稅率（法蘭德斯 3.97%、布魯塞爾／瓦隆 1.25%）、省市附加稅（opcentiemen）、謙遜住宅 −25%（KI ≤ €745）與法蘭德斯過渡 E-peil 減免之桌機雙欄、手機觸控與 A4 列印",
+  "taskSummaryZh": "比利時 2026 房產稅 OV（KI × 2.2446）即時試算、三大區預設、CSV 匯出與 A4 列印",
+  "phoneMinimumZh": "觸控目標 ≥ 44px，首屏即見 3 項核心 KPI 指標（年度應繳 OV、指數化 KI、省市附加稅）與完整明細",
+  "phoneReasonZh": "行動裝置快速試算比利時 2026 年度房產稅 OV（AY 2026 指數 2.2446）與三大區費率差異",
+  "desktopReasonZh": "桌面瀏覽器核對 2026 官方 KI 指數化係數 2.2446、省市附加稅明細與 A4 列印存檔"
+}

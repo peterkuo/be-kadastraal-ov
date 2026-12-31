@@ -1,0 +1,14 @@
+{
+  "shellVersion": "1.1.0-shell",
+  "slug": "be-kadastraal-ov",
+  "defaultLang": "nl",
+  "accent": "#1d4ed8",
+  "accentSoft": "#dbeafe",
+  "hashes": {
+    "calc-shell.js": "b0179bcbbbf1a5904df55312889423a5b1330aedc36fe9255d317654d29b877f",
+    "sw.js": "9d2843c8265b88b0d7a4560cf831cc6a4030dde4989cf9e240855d4a398798a1",
+    "site.js": "e9f11ff10971fbd90e4cffda6e9357524892279367480d3dd0c09eddd96f50e0",
+    "download.js": "bc0fb9c764af3857f1527bd5d42da5e5654eb0c36e506add570b81aa27486097",
+    "style.css": "77cf4aba7dd4efa7f72ff50bbbc25dabadfc485036a457c1212b98100958fb7f"
+  }
+}
