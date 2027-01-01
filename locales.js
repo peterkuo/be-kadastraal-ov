@@ -97,7 +97,8 @@ const messages = {
     latest: 'U gebruikt de nieuwste versie.',
     updated: 'Update geïnstalleerd — herlaad de pagina.',
     updateFailed: 'Updatecontrole mislukt (offline).',
-    fixedVersion: 'Vaste offline versie'
+    fixedVersion: 'Vaste offline versie',
+    shareApp: "Deel deze app"
   },
   fr: {
     title: 'Précompte Immobilier Belgique (2026)',
@@ -194,7 +195,8 @@ const messages = {
     latest: 'Vous utilisez la dernière version.',
     updated: 'Mise à jour installée — rechargez la page.',
     updateFailed: 'Échec de vérification (hors ligne).',
-    fixedVersion: 'Version hors ligne fixe'
+    fixedVersion: 'Version hors ligne fixe',
+    shareApp: "Partager cette app"
   },
   en: {
     title: 'Belgium Property Tax (OV / KI) 2026',
@@ -291,7 +293,8 @@ const messages = {
     latest: 'You have the latest version.',
     updated: 'Update installed — reload to apply.',
     updateFailed: 'Update check failed (offline).',
-    fixedVersion: 'Fixed offline version'
+    fixedVersion: 'Fixed offline version',
+    shareApp: "Share this app"
   },
   'zh-TW': {
     title: '比利時房產稅 OV（地籍收益 KI）2026',
@@ -388,7 +391,8 @@ const messages = {
     latest: '已是最新版本。',
     updated: '已安裝更新，請重新整理頁面。',
     updateFailed: '更新檢查失敗（目前離線）。',
-    fixedVersion: '固定離線版本'
+    fixedVersion: '固定離線版本',
+    shareApp: "分享這個 App"
   }
 };
 

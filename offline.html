@@ -10,7 +10,7 @@
   <meta property="og:title" content="Onroerende Voorheffing België (2026)">
   <meta property="og:description" content="Offline calculator for Belgian 2026 Onroerende Voorheffing (AY 2026 KI indexation 2.2446) across Flanders, Brussels, and Wallonia.">
   <title>Onroerende Voorheffing België (2026)</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ygKk0kfOO4kMb8Lrw1f1tyJwpFjssZFhUEyEz9ff7rY=' 'sha256-LZ6kJghFK/Sxsw/U9MH61qZsoWTwkG/94It/mgxPuKE=' 'sha256-U7ua/l4b+vHYZNe3eYLVJKaG3QQRcmJ9ae159QWpm/A=' 'sha256-kbJT3jS6JZfoYqIceQNxvaJZbDXIPieonQOqI9PDEHU=' 'sha256-A3fhzJ3/CyAaiOSzo9HJMvway1FuJOZsG8oMt1YPyAE=' 'sha256-uBeEKVT/waJe+9V0rJbnVyoBgWelFcqzX4v+sLVQWfU=' 'sha256-P56p2zDSuhcvXkR2IU6nS//fXkua8GMqj2Pevv/Vx+o='; style-src 'sha256-87or6AIFE++D34uLBbtMXwU0tPZkskxmiI3Li77yxk0='; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2nZo/F03oOyroxZzVbhkbNLxnE6PJE+xiRUr5cMzcX4=' 'sha256-EbLIbmQKPykRWcPVrHmK45b5mGXQtel/x+pBaPYvxxo=' 'sha256-U7ua/l4b+vHYZNe3eYLVJKaG3QQRcmJ9ae159QWpm/A=' 'sha256-kbJT3jS6JZfoYqIceQNxvaJZbDXIPieonQOqI9PDEHU=' 'sha256-A3fhzJ3/CyAaiOSzo9HJMvway1FuJOZsG8oMt1YPyAE=' 'sha256-uBeEKVT/waJe+9V0rJbnVyoBgWelFcqzX4v+sLVQWfU=' 'sha256-PJKDxuTsrhBHKU9YUL/Ex5Dw+DnGH0mz1RrWFABljsM='; style-src 'sha256-87or6AIFE++D34uLBbtMXwU0tPZkskxmiI3Li77yxk0='; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="robots" content="noindex">
   <style>
 :root {
@@ -634,9 +634,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre></details> · <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">webApps</a></p>
     <p data-text="fixedVersion"></p>
-  </dialog>
+    <p class="help-share-row"><button type="button" id="helpShareApp" class="help-share-app" data-text="shareApp">Share this app</button></p>
+</dialog>
 <script>
-const RELEASE = 'v003';
+const RELEASE = 'v004';
 </script>
 <script>
 /* Localization dictionary for be-kadastraal-ov (nl, fr, en, zh-TW).
@@ -738,7 +739,8 @@ const messages = {
     latest: 'U gebruikt de nieuwste versie.',
     updated: 'Update geïnstalleerd — herlaad de pagina.',
     updateFailed: 'Updatecontrole mislukt (offline).',
-    fixedVersion: 'Vaste offline versie'
+    fixedVersion: 'Vaste offline versie',
+    shareApp: "Deel deze app"
   },
   fr: {
     title: 'Précompte Immobilier Belgique (2026)',
@@ -835,7 +837,8 @@ const messages = {
     latest: 'Vous utilisez la dernière version.',
     updated: 'Mise à jour installée — rechargez la page.',
     updateFailed: 'Échec de vérification (hors ligne).',
-    fixedVersion: 'Version hors ligne fixe'
+    fixedVersion: 'Version hors ligne fixe',
+    shareApp: "Partager cette app"
   },
   en: {
     title: 'Belgium Property Tax (OV / KI) 2026',
@@ -932,7 +935,8 @@ const messages = {
     latest: 'You have the latest version.',
     updated: 'Update installed — reload to apply.',
     updateFailed: 'Update check failed (offline).',
-    fixedVersion: 'Fixed offline version'
+    fixedVersion: 'Fixed offline version',
+    shareApp: "Share this app"
   },
   'zh-TW': {
     title: '比利時房產稅 OV（地籍收益 KI）2026',
@@ -1029,7 +1033,8 @@ const messages = {
     latest: '已是最新版本。',
     updated: '已安裝更新，請重新整理頁面。',
     updateFailed: '更新檢查失敗（目前離線）。',
-    fixedVersion: '固定離線版本'
+    fixedVersion: '固定離線版本',
+    shareApp: "分享這個 App"
   }
 };
 
@@ -8541,6 +8546,20 @@ function mountCalculatorWorkbench(config) {
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
+})();
+
+;(() => {
+  const b = typeof document !== 'undefined' && document.getElementById('helpShareApp');
+  if (!b || b.dataset.boundShareApp) return;
+  b.dataset.boundShareApp = '1';
+  b.addEventListener('click', async () => {
+    const u = (location.protocol === 'http:' || location.protocol === 'https:') ? (location.origin + location.pathname) : location.href;
+    const title = document.title || '';
+    try {
+      if (navigator.share) { await navigator.share({ title, url: u }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(u); } catch { window.prompt('URL', u); }
+  });
 })();
 </script>
 </body>
